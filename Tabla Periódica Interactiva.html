@@ -1,0 +1,764 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tabla Periódica Interactiva</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: barra de herramientas fija arriba, escenario (tabla 2D o 3D) al centro, ficha del elemento como panel deslizante */
+:root{
+  --bg:#f3f4f7; --surface:#ffffff; --surface-2:#e9ebf1; --fg:#161a24; --muted:#5b6274; --line:#d5d9e3;
+  --stage:#eceef4; --accent:#2f5bd3;
+  --radio:#f5c400; --radio-ink:#1c1800; --radio-glow:rgba(245,196,0,.55);
+  --c-al:#e5484d; --c-at:#f08a3a; --c-tr:#4a8fd9; --c-pt:#6e7fa8; --c-md:#8f9a3a;
+  --c-nm:#3fa35a; --c-ha:#14a5b8; --c-ng:#8e6bd8; --c-ln:#d55aa5; --c-ac:#b5654a; --c-un:#8a8f98;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --tile-mix:20%;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1219; --surface:#171b25; --surface-2:#202534; --fg:#e8ebf2; --muted:#9aa2b5; --line:#2c3243;
+  --stage:#0b0e14; --accent:#7ea2ff; --radio-glow:rgba(245,196,0,.45); --tile-mix:30%; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1219; --surface:#171b25; --surface-2:#202534; --fg:#e8ebf2; --muted:#9aa2b5; --line:#2c3243;
+  --stage:#0b0e14; --accent:#7ea2ff; --radio-glow:rgba(245,196,0,.45); --tile-mix:30%; color-scheme:dark}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
+.wrap{padding-inline:16px;padding-block:14px 28px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(1.5rem,3vw,2.2rem);letter-spacing:-.02em;margin:0;line-height:1.05;text-wrap:balance}
+h1 small{display:block;font-family:var(--f-body);font-weight:500;font-size:.85rem;color:var(--muted);letter-spacing:0;margin-top:4px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);font:600 .9rem var(--f-body);padding:7px 14px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.btn-radio{border:2px solid var(--radio);background:transparent;color:var(--fg);font:700 .9rem var(--f-body);padding:7px 14px;border-radius:10px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.btn-radio .tre{font-size:1.15rem;line-height:1}
+.btn-radio[aria-pressed="true"]{background:var(--radio);color:var(--radio-ink);box-shadow:0 0 0 4px var(--radio-glow)}
+.btn-all{border:1px solid var(--line);background:var(--surface);color:var(--fg);font:700 .9rem var(--f-body);padding:7px 14px;border-radius:10px;cursor:pointer}
+.btn-all[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+/* cubo giratorio (ficha en modo 3D) */
+.cubewrap{width:96px;height:104px;flex:none;perspective:520px;display:flex;align-items:center;justify-content:center}
+.cube{position:relative;width:84px;height:84px;transform-style:preserve-3d;animation:spin 7s linear infinite}
+.cube div{position:absolute;inset:0;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:color-mix(in oklab,var(--cat) 70%,#000 0%);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 0 22px color-mix(in oklab,var(--cat) 60%,transparent);
+  backface-visibility:visible;font-family:var(--f-display);text-align:center;padding:4px}
+.cube .f1{transform:translateZ(42px)}.cube .f2{transform:rotateY(180deg) translateZ(42px)}
+.cube .f3{transform:rotateY(90deg) translateZ(42px)}.cube .f4{transform:rotateY(-90deg) translateZ(42px)}
+.cube .f5{transform:rotateX(90deg) translateZ(42px)}.cube .f6{transform:rotateX(-90deg) translateZ(42px)}
+.cube b{font-size:2.1rem;line-height:1;font-weight:800}.cube small{font:600 .68rem var(--f-mono)}
+.sheet.radio .cube div{background:var(--radio);color:var(--radio-ink);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 0 26px var(--radio-glow)}
+@keyframes spin{from{transform:rotateX(-18deg) rotateY(0)}to{transform:rotateX(-18deg) rotateY(360deg)}}
+.sheet.mode3d{animation:rise .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes rise{from{transform:translateY(40px) scale(.94);opacity:0}}
+.atom3d{position:relative;width:100%;height:280px;border-radius:12px;background:var(--stage);border:1px solid var(--line);overflow:hidden;touch-action:none}
+.atom3d canvas{display:block;width:100%;height:100%;cursor:grab}
+.atom3d canvas:active{cursor:grabbing}
+.atom3d .ahint{position:absolute;left:10px;bottom:8px;font-size:.72rem;color:var(--muted);pointer-events:none}
+.atom3d .akey{position:absolute;right:10px;top:8px;font-size:.72rem;color:var(--muted);display:flex;gap:10px;pointer-events:none}
+.atom3d .akey i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.shellrow{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.85rem}
+.shellrow span{color:var(--muted)}.shellrow code{font-family:var(--f-mono);text-align:right;overflow-wrap:anywhere}
+input#q,select#hprop{font:500 .9rem var(--f-body);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+input#q{width:200px;max-width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,.tile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 .8rem var(--f-body);padding:5px 10px 5px 8px;border-radius:999px;cursor:pointer}
+.chip i{width:11px;height:11px;border-radius:3px;background:var(--cat)}
+.chip[aria-pressed="true"]{border-color:var(--cat);box-shadow:inset 0 0 0 1px var(--cat);background:color-mix(in oklab,var(--cat) 18%,var(--surface))}
+
+.notice{display:flex;gap:12px;align-items:flex-start;background:color-mix(in oklab,var(--radio) 16%,var(--surface));border:1px solid color-mix(in oklab,var(--radio) 60%,var(--line));border-radius:12px;padding:10px 14px;font-size:.92rem}
+.notice b{font-family:var(--f-display)}
+.notice .tre{font-size:1.5rem;line-height:1}
+
+/* ---------- 2D ---------- */
+.scroller{overflow-x:auto;padding-bottom:6px;border-radius:14px}
+.grid{display:grid;grid-template-columns:repeat(18,minmax(52px,1fr));grid-template-rows:repeat(7,auto) 14px auto auto;gap:4px;min-width:1000px}
+.tile{position:relative;aspect-ratio:1/1.08;border:0;border-radius:7px;cursor:pointer;padding:4px 5px;text-align:left;color:var(--fg);
+  background:color-mix(in oklab,var(--cat) var(--tile-mix),var(--surface));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--cat) 45%,transparent);
+  display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s ease,opacity .25s ease,filter .25s ease,box-shadow .25s ease;font-family:var(--f-body);min-width:0}
+.tile:hover{transform:translateY(-2px) scale(1.06);z-index:2;box-shadow:inset 0 0 0 2px var(--cat),0 6px 16px rgba(0,0,0,.18)}
+.tile .z{font:600 .66rem var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.tile .s{font:800 1.3rem/1 var(--f-display);letter-spacing:-.01em}
+.tile .n{font-size:.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .m{font:400 .56rem var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.tile .rad{position:absolute;top:3px;right:4px;font-size:.72rem;line-height:1;color:var(--muted);opacity:.7}
+.ph{display:flex;align-items:center;justify-content:center;border-radius:7px;font:600 .7rem var(--f-mono);color:var(--muted);border:1px dashed var(--line)}
+.glabel{font:600 .65rem var(--f-mono);color:var(--muted);text-align:center;align-self:end}
+
+/* modo filtrado */
+.grid.filtering .tile:not(.hit){opacity:.16;filter:grayscale(1)}
+.grid.filtering .tile.hit{z-index:1}
+.grid.radio-on .tile.hit{background:var(--radio);color:var(--radio-ink);box-shadow:0 0 0 2px var(--radio),0 0 18px var(--radio-glow);transform:translateY(-4px) scale(1.09);animation:pulse 2.2s ease-in-out infinite}
+.grid.radio-on .tile.hit .z,.grid.radio-on .tile.hit .m,.grid.radio-on .tile.hit .rad{color:var(--radio-ink);opacity:.85}
+@keyframes pulse{50%{box-shadow:0 0 0 2px var(--radio),0 0 30px var(--radio-glow)}}
+
+.preview{grid-column:3/13;grid-row:1/4;display:flex;gap:16px;align-items:center;padding:6px 10px;min-width:0}
+.preview .big{width:104px;height:112px;flex:none;border-radius:12px;background:color-mix(in oklab,var(--cat) var(--tile-mix),var(--surface));box-shadow:inset 0 0 0 2px var(--cat);display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px}
+.preview .big .s{font:800 2.6rem/1 var(--f-display)}
+.preview .big .z{font:600 .8rem var(--f-mono);color:var(--muted)}
+.preview .big .m{font:400 .72rem var(--f-mono);color:var(--muted)}
+.preview .txt{min-width:0}
+.preview .txt h2{margin:0;font:700 1.35rem var(--f-display)}
+.preview .txt p{margin:2px 0;color:var(--muted);font-size:.86rem}
+.preview .txt .cfg{font-family:var(--f-mono);font-size:.82rem;color:var(--fg)}
+
+/* ---------- 3D ---------- */
+.stage3d{position:relative;height:min(72vh,700px);min-height:420px;border-radius:14px;overflow:hidden;background:var(--stage);border:1px solid var(--line);touch-action:none}
+.stage3d canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage3d canvas:active{cursor:grabbing}
+.hint3d{position:absolute;left:12px;bottom:10px;font-size:.78rem;color:var(--muted);background:color-mix(in oklab,var(--surface) 80%,transparent);padding:5px 10px;border-radius:8px;pointer-events:none}
+.tools3d{position:absolute;right:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tools3d button{border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 .8rem var(--f-body);padding:6px 10px;border-radius:8px;cursor:pointer}
+.tip3d{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:.8rem;transform:translate(-50%,-130%);white-space:nowrap}
+.err3d{padding:30px;color:var(--muted)}
+
+/* ---------- Ficha ---------- */
+.backdrop{position:fixed;inset:0;background:rgba(8,10,16,.45);z-index:20}
+.sheet{position:fixed;z-index:21;top:0;right:0;bottom:0;width:min(470px,100%);background:var(--surface);color:var(--fg);box-shadow:-10px 0 40px rgba(0,0,0,.3);display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);animation:slide .28s ease}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.sheet-head{display:flex;gap:16px;padding:18px 18px 14px;align-items:stretch;border-bottom:1px solid var(--line);background:color-mix(in oklab,var(--cat) 14%,var(--surface))}
+.sheet-head .big{width:96px;flex:none;border-radius:12px;background:color-mix(in oklab,var(--cat) var(--tile-mix),var(--surface));box-shadow:inset 0 0 0 2px var(--cat);padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1/1.08}
+.sheet-head .big .s{font:800 2.5rem/1 var(--f-display)}
+.sheet-head .big .z{font:600 .8rem var(--f-mono);color:var(--muted)}
+.sheet-head h2{margin:0;font:800 1.7rem/1.1 var(--f-display);letter-spacing:-.01em;text-wrap:balance}
+.sheet-head .catl{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;margin-top:6px}
+.sheet-head .catl i{width:10px;height:10px;border-radius:3px;background:var(--cat)}
+.badge-rad{display:inline-flex;gap:6px;align-items:center;margin-top:8px;background:var(--radio);color:var(--radio-ink);font:700 .78rem var(--f-body);padding:3px 9px;border-radius:999px}
+.badge-ok{display:inline-flex;margin-top:8px;background:var(--surface-2);color:var(--muted);font:600 .78rem var(--f-body);padding:3px 9px;border-radius:999px}
+.sheet-body{overflow-y:auto;padding:16px 18px 24px;display:flex;flex-direction:column;gap:16px}
+.atom{display:flex;gap:14px;align-items:center}
+.atom canvas{width:170px;height:170px;flex:none}
+.atom .shells{font:600 .82rem var(--f-mono)}
+.atom .shells span{display:block;color:var(--muted);font-weight:400;font-family:var(--f-body);font-size:.78rem;margin-bottom:4px}
+dl.props{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0}
+dl.props dt{color:var(--muted);font-size:.85rem}
+dl.props dd{margin:0;font-family:var(--f-mono);font-size:.86rem;font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
+.uso{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.uso b{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.sheet-foot{display:flex;justify-content:space-between;gap:8px;padding:10px 18px;border-top:1px solid var(--line)}
+.sheet-foot button,.closeb{border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font:600 .85rem var(--f-body);padding:8px 12px;border-radius:9px;cursor:pointer}
+.closeb{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:10px;padding:4px 10px;font-size:1.1rem}
+.note{font-size:.78rem;color:var(--muted)}
+@media (max-width:560px){
+  .sheet{top:auto;height:88%;width:100%;border-radius:16px 16px 0 0}
+  .sheet.mode3d{height:64%}
+  .atom3d{height:230px}
+  input#q{width:100%}
+}
+/* ventana separada del átomo */
+.atompanel{position:fixed;z-index:22;left:16px;top:50%;transform:translateY(-50%);width:min(440px,calc(100vw - 470px - 40px));background:var(--surface);color:var(--fg);
+  border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;animation:pop .35s ease}
+@keyframes pop{from{opacity:0;scale:.94}}
+.ap-head{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;border-bottom:1px solid var(--line)}
+.ap-head .t{flex:1;min-width:0}
+.ap-head b{display:block;font:800 1.05rem var(--f-display)}
+.ap-head .t span{font-size:.78rem;color:var(--muted)}
+.ap-head .seg button{padding:5px 12px;font-size:.82rem}
+.ap-close{position:static;padding:3px 10px}
+.ap-stage{position:relative;height:min(430px,58vh);background:var(--stage);touch-action:none}
+.ap-stage canvas{display:block;width:100%;height:100%}
+.ap-stage .akey{position:absolute;left:10px;top:8px;font-size:.74rem;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;pointer-events:none}
+.ap-stage .akey i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.ap-stage .ahint{position:absolute;left:10px;bottom:8px;right:10px;font-size:.72rem;color:var(--muted);pointer-events:none}
+.ap-foot{padding:9px 14px;font:600 .82rem var(--f-mono);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ap-foot span{font:400 .78rem var(--f-body);color:var(--muted)}
+.btn-atom{align-self:flex-start;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);font:600 .85rem var(--f-body);padding:7px 12px;border-radius:9px;cursor:pointer}
+@media (max-width:900px){
+  .atompanel{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));transform:none;width:auto}
+  .ap-stage{height:28vh}
+  .sheet,.sheet.mode3d{top:auto;height:55%;width:100%;border-radius:16px 16px 0 0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Tabla Periódica Interactiva<small>118 elementos · da clic en cualquiera para ver su ficha completa</small></h1>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Vista">
+        <button id="v2" aria-pressed="true">Vista 2D</button>
+        <button id="v3" aria-pressed="false">Vista 3D</button>
+      </div>
+      <button class="btn-all" id="bAll" aria-pressed="true">Todos (118)</button>
+      <button class="btn-radio" id="bRadio" aria-pressed="false"><span class="tre">☢</span>Radiactivos</button>
+      <input id="q" type="search" placeholder="Buscar: oro, Fe, 26…" aria-label="Buscar elemento">
+    </div>
+  </header>
+
+  <div class="legend" id="legend" aria-label="Familias"></div>
+
+  <div class="notice" id="notice" hidden>
+    <span class="tre">☢</span>
+    <div><b>37 elementos radiactivos.</b> Ninguno de sus isótopos es estable: el tecnecio (43), el prometio (61) y todos los elementos desde el polonio (84) hasta el oganesón (118). Se desintegran emitiendo radiación alfa, beta o gamma.</div>
+  </div>
+
+  <section id="view2d">
+    <div class="scroller"><div class="grid" id="grid"></div></div>
+  </section>
+
+  <section id="view3d" hidden>
+    <div class="stage3d" id="stage">
+      <div class="tools3d">
+        <select id="hprop" aria-label="Altura de las columnas">
+          <option value="none">Altura: igual</option>
+          <option value="mass">Altura: masa atómica</option>
+          <option value="en">Altura: electronegatividad</option>
+          <option value="dens">Altura: densidad</option>
+          <option value="fus">Altura: punto de fusión</option>
+        </select>
+        <button id="reset3d">Centrar</button>
+      </div>
+      <div class="hint3d">Arrastra para girar · rueda o pellizco para acercar · clic en un bloque para ver su ficha</div>
+      <div class="tip3d" id="tip3d" hidden></div>
+    </div>
+  </section>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sName"></aside>
+<aside class="atompanel" id="atomPanel" hidden aria-label="Movimiento de los electrones">
+  <div class="ap-head">
+    <div class="t"><b id="apTitle"></b><span id="apSub">Movimiento de los electrones</span></div>
+    <div class="seg" role="group" aria-label="Tipo de modelo">
+      <button id="am2" aria-pressed="true">2D</button><button id="am3" aria-pressed="false">3D</button>
+    </div>
+    <button class="closeb ap-close" id="apClose" aria-label="Cerrar modelo atómico">×</button>
+  </div>
+  <div class="ap-stage" id="atomBox"><div class="akey" id="apKey"></div><div class="ahint" id="apHint"></div></div>
+  <div class="ap-foot" id="apFoot"></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Z | símbolo | nombre | masa | familia | electronegatividad | fusión °C | ebullición °C (* = sublima) | densidad g/cm³ | descubrimiento | uso
+const RAW=`H|Hidrógeno|1.008|nm|2.20|-259.16|-252.87|0.00008988|1766|Combustible, producción de amoníaco y celdas de combustible
+He|Helio|4.0026|ng||| -268.93|0.0001785|1868|Globos y enfriamiento de los imanes de resonancia magnética
+Li|Litio|6.94|al|0.98|180.5|1342|0.534|1817|Baterías recargables de celulares y autos eléctricos
+Be|Berilio|9.0122|at|1.57|1287|2470|1.85|1798|Aleaciones aeroespaciales y ventanas para rayos X
+B|Boro|10.81|md|2.04|2076|3927|2.34|1808|Vidrio resistente al calor (borosilicato) y detergentes
+C|Carbono|12.011|nm|2.55||3642*|2.267|Antigüedad|Base de la vida, acero, grafito y combustibles
+N|Nitrógeno|14.007|nm|3.04|-210.0|-195.79|0.0012506|1772|Fertilizantes y conservación de alimentos
+O|Oxígeno|15.999|nm|3.44|-218.79|-182.96|0.001429|1774|Respiración, hospitales y combustión
+F|Flúor|18.998|ha|3.98|-219.67|-188.11|0.001696|1886|Pasta dental (fluoruros) y teflón
+Ne|Neón|20.180|ng||-248.59|-246.05|0.0008999|1898|Anuncios luminosos
+Na|Sodio|22.990|al|0.93|97.79|882.9|0.968|1807|Sal de mesa y lámparas de alumbrado público
+Mg|Magnesio|24.305|at|1.31|650|1090|1.738|1755|Aleaciones ligeras y fuegos artificiales
+Al|Aluminio|26.982|pt|1.61|660.32|2470|2.70|1825|Latas, aviones y papel aluminio
+Si|Silicio|28.085|md|1.90|1414|3265|2.329|1824|Chips de computadora y paneles solares
+P|Fósforo|30.974|nm|2.19|44.15|280.5|1.823|1669|Fertilizantes y cerillos
+S|Azufre|32.06|nm|2.58|115.21|444.6|2.07|Antigüedad|Ácido sulfúrico y vulcanizado del hule
+Cl|Cloro|35.45|ha|3.16|-101.5|-34.04|0.003214|1774|Potabilización del agua y PVC
+Ar|Argón|39.95|ng||-189.34|-185.85|0.0017837|1894|Soldadura y focos incandescentes
+K|Potasio|39.098|al|0.82|63.5|759|0.862|1807|Fertilizantes
+Ca|Calcio|40.078|at|1.00|842|1484|1.55|1808|Huesos, cemento y cal
+Sc|Escandio|44.956|tr|1.36|1541|2836|2.985|1879|Aleaciones de aluminio para bicicletas y bates
+Ti|Titanio|47.867|tr|1.54|1668|3287|4.506|1791|Prótesis, implantes y aviones
+V|Vanadio|50.942|tr|1.63|1910|3407|6.0|1801|Acero para herramientas
+Cr|Cromo|51.996|tr|1.66|1907|2671|7.19|1797|Cromado y acero inoxidable
+Mn|Manganeso|54.938|tr|1.55|1246|2061|7.21|1774|Acero y pilas alcalinas
+Fe|Hierro|55.845|tr|1.83|1538|2862|7.874|Antigüedad|Acero, construcción y hemoglobina de la sangre
+Co|Cobalto|58.933|tr|1.88|1495|2927|8.90|1735|Baterías e imanes; pigmento azul
+Ni|Níquel|58.693|tr|1.91|1455|2913|8.908|1751|Monedas y acero inoxidable
+Cu|Cobre|63.546|tr|1.90|1084.62|2562|8.96|Antigüedad|Cables eléctricos y tuberías
+Zn|Zinc|65.38|tr|1.65|419.53|907|7.14|1746|Galvanizado y latón
+Ga|Galio|69.723|pt|1.81|29.76|2400|5.91|1875|LEDs y semiconductores
+Ge|Germanio|72.630|md|2.01|938.25|2833|5.323|1886|Fibra óptica y lentes infrarrojas
+As|Arsénico|74.922|md|2.18||614*|5.727|1250|Semiconductores y conservación de madera
+Se|Selenio|78.971|nm|2.55|221|685|4.81|1817|Celdas fotoeléctricas y vidrio
+Br|Bromo|79.904|ha|2.96|-7.2|58.8|3.1028|1826|Retardantes de fuego
+Kr|Kriptón|83.798|ng|3.00|-157.37|-153.42|0.003733|1898|Iluminación y flashes fotográficos
+Rb|Rubidio|85.468|al|0.82|39.3|688|1.532|1861|Relojes atómicos
+Sr|Estroncio|87.62|at|0.95|777|1377|2.64|1790|Color rojo de los fuegos artificiales
+Y|Itrio|88.906|tr|1.22|1526|3345|4.472|1794|LEDs y superconductores
+Zr|Circonio|91.224|tr|1.33|1855|4409|6.52|1789|Reactores nucleares y joyería (circonia)
+Nb|Niobio|92.906|tr|1.6|2477|4744|8.57|1801|Imanes superconductores
+Mo|Molibdeno|95.95|tr|2.16|2623|4639|10.28|1778|Aceros de alta resistencia
+Tc|Tecnecio|[98]|tr|1.9|2157|4265|11.5|1937|Diagnóstico médico (gammagrafía)
+Ru|Rutenio|101.07|tr|2.2|2334|4150|12.45|1844|Contactos eléctricos
+Rh|Rodio|102.91|tr|2.28|1964|3695|12.41|1803|Convertidores catalíticos de autos
+Pd|Paladio|106.42|tr|2.20|1554.9|2963|12.023|1803|Convertidores catalíticos y odontología
+Ag|Plata|107.87|tr|1.93|961.78|2162|10.49|Antigüedad|Joyería, espejos y electrónica
+Cd|Cadmio|112.41|tr|1.69|321.07|767|8.65|1817|Pilas Ni-Cd y pigmentos
+In|Indio|114.82|pt|1.78|156.6|2072|7.31|1863|Pantallas táctiles
+Sn|Estaño|118.71|pt|1.96|231.93|2602|7.287|Antigüedad|Soldadura y recubrimiento de latas
+Sb|Antimonio|121.76|md|2.05|630.63|1587|6.68|Antigüedad|Retardantes de fuego y baterías de plomo
+Te|Telurio|127.60|md|2.1|449.51|988|6.24|1782|Paneles solares
+I|Yodo|126.90|ha|2.66|113.7|184.3|4.933|1811|Antiséptico y sal yodada
+Xe|Xenón|131.29|ng|2.6|-111.75|-108.10|0.005894|1898|Faros de autos y anestesia
+Cs|Cesio|132.91|al|0.79|28.44|671|1.93|1860|Relojes atómicos (define el segundo)
+Ba|Bario|137.33|at|0.89|727|1845|3.51|1808|Medio de contraste en rayos X
+La|Lantano|138.91|ln|1.10|920|3464|6.162|1839|Lentes de cámaras y baterías de autos híbridos
+Ce|Cerio|140.12|ln|1.12|795|3443|6.77|1803|Pulido de vidrio y piedras de encendedor
+Pr|Praseodimio|140.91|ln|1.13|935|3520|6.77|1885|Imanes y vidrio para soldadores
+Nd|Neodimio|144.24|ln|1.14|1024|3074|7.01|1885|Imanes muy potentes (audífonos, motores)
+Pm|Prometio|[145]|ln|1.13|1042|3000|7.26|1945|Baterías nucleares y pintura luminosa
+Sm|Samario|150.36|ln|1.17|1072|1794|7.52|1879|Imanes samario-cobalto
+Eu|Europio|151.96|ln|1.2|826|1529|5.264|1901|Fósforos rojos de pantallas y marcas en billetes
+Gd|Gadolinio|157.25|ln|1.20|1312|3273|7.90|1880|Contraste en resonancia magnética
+Tb|Terbio|158.93|ln|1.2|1356|3230|8.23|1843|Fósforos verdes de pantallas
+Dy|Disprosio|162.50|ln|1.22|1407|2567|8.540|1886|Imanes de motores de autos eléctricos
+Ho|Holmio|164.93|ln|1.23|1461|2720|8.79|1878|Láseres médicos
+Er|Erbio|167.26|ln|1.24|1529|2868|9.066|1843|Amplificadores de fibra óptica
+Tm|Tulio|168.93|ln|1.25|1545|1950|9.32|1879|Equipos portátiles de rayos X
+Yb|Iterbio|173.05|ln|1.1|824|1196|6.90|1878|Relojes atómicos y láseres
+Lu|Lutecio|174.97|ln|1.27|1652|3402|9.841|1907|Detectores de tomografía PET
+Hf|Hafnio|178.49|tr|1.3|2233|4603|13.31|1923|Barras de control en reactores nucleares
+Ta|Tantalio|180.95|tr|1.5|3017|5458|16.69|1802|Capacitores de celulares
+W|Wolframio|183.84|tr|2.36|3422|5555|19.25|1783|Filamentos de focos y herramientas de corte
+Re|Renio|186.21|tr|1.9|3186|5596|21.02|1925|Turbinas de avión
+Os|Osmio|190.23|tr|2.2|3033|5012|22.59|1803|Puntas de plumas fuente; el elemento más denso
+Ir|Iridio|192.22|tr|2.20|2446|4428|22.56|1803|Bujías y crisoles
+Pt|Platino|195.08|tr|2.28|1768.3|3825|21.45|1735|Joyería y catalizadores
+Au|Oro|196.97|tr|2.54|1064.18|2856|19.3|Antigüedad|Joyería, reservas y electrónica
+Hg|Mercurio|200.59|tr|2.00|-38.83|356.73|13.534|Antigüedad|Termómetros antiguos y lámparas fluorescentes
+Tl|Talio|204.38|pt|1.62|304|1473|11.85|1861|Electrónica y detectores infrarrojos
+Pb|Plomo|207.2|pt|2.33|327.46|1749|11.34|Antigüedad|Baterías de autos y blindaje contra radiación
+Bi|Bismuto|208.98|pt|2.02|271.3|1564|9.78|1753|Medicamentos estomacales y aleaciones
+Po|Polonio|[209]|pt|2.0|254|962|9.196|1898|Eliminadores de estática
+At|Astato|[210]|ha|2.2|302||6.4|1940|Investigación en radioterapia
+Rn|Radón|[222]|ng|2.2|-71|-61.7|0.00973|1899|Gas natural del subsuelo; se vigila en sótanos
+Fr|Francio|[223]|al|0.7||||1939|Solo investigación científica
+Ra|Radio|[226]|at|0.9|700|1737|5.5|1898|Pintura luminosa de relojes (uso histórico)
+Ac|Actinio|[227]|ac|1.1|1050|3198|10.07|1899|Radioterapia contra el cáncer
+Th|Torio|232.04|ac|1.3|1750|4788|11.72|1829|Posible combustible nuclear
+Pa|Protactinio|231.04|ac|1.5|1568||15.37|1913|Investigación científica
+U|Uranio|238.03|ac|1.38|1132.2|4131|19.1|1789|Combustible de centrales nucleares
+Np|Neptunio|[237]|ac|1.36|639||20.45|1940|Detectores de neutrones
+Pu|Plutonio|[244]|ac|1.28|639.4|3228|19.82|1940|Baterías de sondas espaciales
+Am|Americio|[243]|ac|1.3|1176|2607|12|1944|Detectores de humo
+Cm|Curio|[247]|ac|1.3|1340|3110|13.51|1944|Fuente de energía en sondas espaciales
+Bk|Berkelio|[247]|ac|1.3|986||14.78|1949|Investigación científica
+Cf|Californio|[251]|ac|1.3|900||15.1|1950|Fuente de neutrones para buscar petróleo y oro
+Es|Einstenio|[252]|ac|1.3|860||8.84|1952|Investigación científica
+Fm|Fermio|[257]|ac|1.3|1527|||1952|Investigación científica
+Md|Mendelevio|[258]|ac|1.3|827|||1955|Investigación científica
+No|Nobelio|[259]|ac|1.3|827|||1966|Investigación científica
+Lr|Laurencio|[266]|ac|1.3|1627|||1961|Investigación científica
+Rf|Rutherfordio|[267]|tr|||||1964|Investigación científica
+Db|Dubnio|[268]|tr|||||1968|Investigación científica
+Sg|Seaborgio|[269]|tr|||||1974|Investigación científica
+Bh|Bohrio|[270]|tr|||||1981|Investigación científica
+Hs|Hasio|[269]|tr|||||1984|Investigación científica
+Mt|Meitnerio|[278]|un|||||1982|Investigación científica
+Ds|Darmstatio|[281]|un|||||1994|Investigación científica
+Rg|Roentgenio|[282]|un|||||1994|Investigación científica
+Cn|Copernicio|[285]|un|||||1996|Investigación científica
+Nh|Nihonio|[286]|un|||||2004|Investigación científica
+Fl|Flerovio|[289]|un|||||1998|Investigación científica
+Mc|Moscovio|[290]|un|||||2003|Investigación científica
+Lv|Livermorio|[293]|un|||||2000|Investigación científica
+Ts|Teneso|[294]|un|||||2010|Investigación científica
+Og|Oganesón|[294]|un|||||2002|Investigación científica`;
+
+const CATS={al:"Metales alcalinos",at:"Alcalinotérreos",tr:"Metales de transición",pt:"Metales postransicionales",md:"Metaloides",nm:"No metales",ha:"Halógenos",ng:"Gases nobles",ln:"Lantánidos",ac:"Actínidos",un:"Propiedades desconocidas"};
+const SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+const sup=s=>String(s).replace(/\d/g,d=>SUP[d]);
+
+/* ---- configuración electrónica ---- */
+const ORDER=["1s","2s","2p","3s","3p","4s","3d","4p","5s","4d","5p","6s","4f","5d","6p","7s","5f","6d","7p"];
+const CAP={s:2,p:6,d:10,f:14};
+const NOBLE=[[2,"He"],[10,"Ne"],[18,"Ar"],[36,"Kr"],[54,"Xe"],[86,"Rn"]];
+const EXC={24:"3d5 4s1",29:"3d10 4s1",41:"4d4 5s1",42:"4d5 5s1",44:"4d7 5s1",45:"4d8 5s1",46:"4d10",47:"4d10 5s1",
+ 57:"5d1 6s2",58:"4f1 5d1 6s2",64:"4f7 5d1 6s2",78:"4f14 5d9 6s1",79:"4f14 5d10 6s1",
+ 89:"6d1 7s2",90:"6d2 7s2",91:"5f2 6d1 7s2",92:"5f3 6d1 7s2",93:"5f4 6d1 7s2",96:"5f7 6d1 7s2",103:"5f14 7s2 7p1"};
+function aufbau(z){const m={};let r=z;for(const o of ORDER){if(r<=0)break;const c=Math.min(CAP[o[1]],r);m[o]=c;r-=c}return m}
+function coreOf(z){let c=null;for(const n of NOBLE){if(n[0]<z)c=n}return c}
+const L="spdf";
+function sortOrb(a,b){return a[0]-b[0]||L.indexOf(a[1])-L.indexOf(b[1])}
+function config(z){
+  const core=coreOf(z); const coreMap=core?aufbau(core[0]):{};
+  let rest;
+  if(EXC[z]){rest={};EXC[z].split(" ").forEach(t=>{rest[t.slice(0,2)]=+t.slice(2)})}
+  else{const full=aufbau(z);rest={};for(const o in full){const d=full[o]-(coreMap[o]||0);if(d>0)rest[o]=d}}
+  const full={...coreMap};for(const o in rest)full[o]=(full[o]||0)+rest[o];
+  const short=(core?"["+core[1]+"] ":"")+Object.keys(rest).sort(sortOrb).map(o=>o+sup(rest[o])).join(" ");
+  const shells=[];for(const o in full){const n=+o[0];shells[n-1]=(shells[n-1]||0)+full[o]}
+  return {short:short.trim(),shells:shells.map(x=>x||0)};
+}
+
+/* ---- posición ---- */
+function place(z){
+  if(z===1)return{r:1,c:1};if(z===2)return{r:1,c:18};
+  const P=[[3,10,2],[11,18,3]];for(const[a,b,p]of P)if(z>=a&&z<=b)return{r:p,c:z-a<2?z-a+1:z-a+11};
+  if(z<=36)return{r:4,c:z-18};if(z<=54)return{r:5,c:z-36};
+  if(z<=56)return{r:6,c:z-54};if(z<=71)return{r:9,c:3+(z-57),f:1};if(z<=86)return{r:6,c:z-68};
+  if(z<=88)return{r:7,c:z-86};if(z<=103)return{r:10,c:3+(z-89),f:1};return{r:7,c:z-100};
+}
+function period(z){return z<=2?1:z<=10?2:z<=18?3:z<=36?4:z<=54?5:z<=86?6:7}
+
+const EL=RAW.split("\n").map((line,i)=>{
+  const [sym,name,mass,cat,en,fus,eb,dens,year,uso]=line.split("|").map(s=>s.trim());
+  const z=i+1,p=place(z),cfg=config(z);
+  const f=parseFloat(fus),b=parseFloat(eb);
+  let state="Desconocido";
+  if(!isNaN(f)&&f>25)state="Sólido";else if(!isNaN(b)&&b<25)state="Gas";
+  else if(!isNaN(f)&&f<=25)state="Líquido";else if(isNaN(f)&&!isNaN(b)&&b>25)state="Sólido";
+  const block=p.f?(z===71||z===103?"d":"f"):(p.c<=2||z===2)?"s":p.c>=13?"p":"d";
+  return{z,sym,name,mass,cat,en,fus,eb,dens,year,uso,row:p.r,col:p.c,f:!!p.f,group:p.f?null:p.c,period:period(z),
+    block,cfg,state,radio:z===43||z===61||z>=84,massN:parseFloat(mass.replace(/[\[\]]/g,""))};
+});
+const catColor=c=>`var(--c-${c})`;
+
+/* ---- estado ---- */
+let filter=null; // null | "radio" | clave de familia
+let query="";
+function matches(e){
+  const okF=!filter||(filter==="radio"?e.radio:e.cat===filter);
+  if(!query)return okF;
+  const q=query.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const nm=e.name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const okQ=nm.includes(q)||e.sym.toLowerCase()===q||String(e.z)===q;
+  return okF&&okQ;
+}
+
+/* ---- leyenda ---- */
+const legend=document.getElementById("legend");
+for(const k in CATS){
+  const b=document.createElement("button");b.className="chip";b.style.setProperty("--cat",catColor(k));
+  b.setAttribute("aria-pressed","false");b.dataset.cat=k;b.innerHTML=`<i></i>${CATS[k]}`;
+  b.onclick=()=>setFilter(filter===k?null:k);legend.appendChild(b);
+}
+document.getElementById("bRadio").onclick=()=>setFilter(filter==="radio"?null:"radio");
+document.getElementById("q").addEventListener("input",ev=>{query=ev.target.value.trim();apply()});
+
+document.getElementById("bAll").onclick=()=>{filter=null;query="";document.getElementById("q").value="";apply()};
+function setFilter(f){filter=f;apply()}
+function apply(){
+  document.getElementById("bAll").setAttribute("aria-pressed",!filter&&!query);
+  document.getElementById("bRadio").setAttribute("aria-pressed",filter==="radio");
+  legend.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.cat===filter));
+  document.getElementById("notice").hidden=filter!=="radio";
+  const on=!!filter||!!query;
+  grid.classList.toggle("filtering",on);grid.classList.toggle("radio-on",filter==="radio");
+  EL.forEach(e=>tiles[e.z].classList.toggle("hit",matches(e)));
+  if(three)three.applyFilter();
+}
+
+/* ---- 2D ---- */
+const grid=document.getElementById("grid");const tiles={};
+for(let g=1;g<=18;g++){} // etiquetas de grupo incluidas en el panel
+EL.forEach(e=>{
+  const t=document.createElement("button");t.className="tile";t.style.setProperty("--cat",catColor(e.cat));
+  t.style.gridRow=e.row;t.style.gridColumn=e.col;
+  t.setAttribute("aria-label",`${e.name}, número atómico ${e.z}${e.radio?", radiactivo":""}`);
+  t.innerHTML=`<span class="z">${e.z}</span>${e.radio?'<span class="rad">☢</span>':""}<span class="s">${e.sym}</span><span><span class="n" style="display:block">${e.name}</span><span class="m">${e.mass}</span></span>`;
+  t.onclick=()=>openSheet(e.z);
+  t.onmouseenter=t.onfocus=()=>showPreview(e);
+  tiles[e.z]=t;grid.appendChild(t);
+});
+[[6,"57–71"],[7,"89–103"]].forEach(([r,txt])=>{const d=document.createElement("div");d.className="ph";d.style.gridRow=r;d.style.gridColumn=3;d.textContent=txt;grid.appendChild(d)});
+const pv=document.createElement("div");pv.className="preview";grid.appendChild(pv);
+function showPreview(e){
+  pv.innerHTML=`<div class="big" style="--cat:${catColor(e.cat)}"><span class="z">${e.z}</span><span class="s">${e.sym}</span><span class="m">${e.mass}</span></div>
+  <div class="txt"><h2>${e.name}${e.radio?' <span style="font-size:.9rem">☢</span>':""}</h2><p>${CATS[e.cat]} · Periodo ${e.period}${e.group?" · Grupo "+e.group:""} · ${e.state}</p><p class="cfg">${e.cfg.short}</p></div>`;
+}
+showPreview(EL[0]);
+
+/* ---- Ficha ---- */
+const sheet=document.getElementById("sheet"),backdrop=document.getElementById("backdrop");
+let current=null,atomAnim=null;
+function fmtT(v){if(!v)return"—";const s=v.includes("*");return v.replace("*","")+" °C"+(s?" (sublima)":"")}
+function fmtD(e){if(!e.dens)return"—";const d=parseFloat(e.dens);return e.state==="Gas"?(d*1000).toFixed(3).replace(/\.?0+$/,"")+" g/L":e.dens+" g/cm³"}
+function openSheet(z){
+  const e=EL[z-1];current=z;
+  sheet.style.setProperty("--cat",catColor(e.cat));
+  const radTxt=e.radio?`<span class="badge-rad">☢ Radiactivo · sin isótopos estables</span>`:(z===83?`<span class="badge-ok">Ligeramente radiactivo (vida media de ~2×10¹⁹ años); se considera estable</span>`:`<span class="badge-ok">Tiene isótopos estables</span>`);
+  const pred=z>=104?' <span class="note">(predicha)</span>':"";
+  const is3d=!view3d.hidden;
+  const neu=Math.round(e.massN)-e.z;
+  const head=is3d?`<div class="cubewrap"><div class="cube"><div class="f1"><small>${e.z}</small><b>${e.sym}</b></div><div class="f2"><b style="font-size:1rem">${e.name}</b></div><div class="f3"><small>Z</small><b>${e.z}</b></div><div class="f4"><small>masa</small><b style="font-size:1rem">${e.mass}</b></div><div class="f5"><b>${e.sym}</b></div><div class="f6"><b>${e.sym}</b></div></div></div>`
+    :`<div class="big"><span class="z">${e.z}</span><span class="s">${e.sym}</span></div>`;
+  sheet.className="sheet"+(is3d?" mode3d":"")+(e.radio?" radio":"");
+  sheet.innerHTML=`<button class="closeb" id="sClose" aria-label="Cerrar">×</button>
+  <div class="sheet-head">${head}
+   <div style="min-width:0;padding-right:30px"><h2 id="sName">${e.name}</h2>
+   <div class="catl"><i></i>${CATS[e.cat]}</div>${radTxt}</div></div>
+  <div class="sheet-body">
+   <button class="btn-atom" id="sAtom">⚛ Ver electrones en movimiento</button>
+   <div class="shellrow"><span>Electrones por capa</span><code>${e.cfg.shells.join(" · ")}</code><span>Configuración electrónica${pred}</span><code>${e.cfg.short}</code></div>
+   <dl class="props">
+    <dt>Número atómico (protones)</dt><dd>${e.z}</dd>
+    <dt>Masa atómica</dt><dd>${e.mass} u${e.mass.startsWith("[")?' <span class="note">(isótopo más estable)</span>':""}</dd>
+    <dt>Neutrones (isótopo común)</dt><dd>${Math.round(e.massN)-e.z}</dd>
+    <dt>Periodo</dt><dd>${e.period}</dd>
+    <dt>Grupo</dt><dd>${e.group??(e.cat==="ln"?"Lantánidos":"Actínidos")}</dd>
+    <dt>Bloque</dt><dd>${e.block}</dd>
+    <dt>Estado a 25 °C</dt><dd>${e.state}</dd>
+    <dt>Electronegatividad (Pauling)</dt><dd>${e.en||"—"}</dd>
+    <dt>Punto de fusión</dt><dd>${fmtT(e.fus)}</dd>
+    <dt>Punto de ebullición</dt><dd>${fmtT(e.eb)}</dd>
+    <dt>Densidad</dt><dd>${fmtD(e)}</dd>
+    <dt>Descubrimiento</dt><dd>${e.year}</dd>
+   </dl>
+   <div class="uso"><b>Usos</b>${e.uso}</div>
+   ${e.radio?'<p class="note">☢ Su núcleo es inestable y se desintegra con el tiempo emitiendo radiación. La masa entre corchetes corresponde al isótopo de vida más larga.</p>':""}
+  </div>
+  <div class="sheet-foot"><button id="sPrev">← ${z>1?EL[z-2].sym:""}</button><button id="sNext">${z<118?EL[z].sym:""} →</button></div>`;
+  sheet.hidden=false;backdrop.hidden=is3d;
+  document.getElementById("sClose").onclick=closeSheet;
+  document.getElementById("sPrev").onclick=()=>openSheet(z>1?z-1:118);
+  document.getElementById("sNext").onclick=()=>openSheet(z<118?z+1:1);
+  document.getElementById("sClose").focus({preventScroll:true});
+  if(is3d&&three)three.select(z);
+  document.getElementById("sAtom").onclick=()=>openAtom(e);
+  if(!atomUserMode)atomMode=is3d?3:2;
+  openAtom(e);
+}
+function closeAtom(){atomPanel.hidden=true;cancelAnimationFrame(atomAnim);if(atomV)atomV.stop()}
+function closeSheet(){sheet.hidden=true;backdrop.hidden=true;closeAtom();if(three)three.select(null);
+  if(current&&tiles[current]&&!view2d.hidden)tiles[current].focus({preventScroll:true})}
+
+/* ---- Ventana del átomo (2D / 3D) ---- */
+let atomV=null,atomMode=2,atomUserMode=false,atomEl=null;
+const atomPanel=document.getElementById("atomPanel");
+document.getElementById("apClose").onclick=closeAtom;
+document.getElementById("am2").onclick=()=>{atomMode=2;atomUserMode=true;if(atomEl)openAtom(atomEl)};
+document.getElementById("am3").onclick=()=>{atomMode=3;atomUserMode=true;if(atomEl)openAtom(atomEl)};
+function openAtom(e){
+  atomEl=e;atomPanel.hidden=false;
+  const can3=typeof THREE!=="undefined",mode=can3?atomMode:2;
+  document.getElementById("am2").setAttribute("aria-pressed",mode===2);document.getElementById("am3").setAttribute("aria-pressed",mode===3);
+  const neu=Math.round(e.massN)-e.z;
+  document.getElementById("apTitle").textContent=`${e.name} (${e.sym})${e.radio?" ☢":""}`;
+  document.getElementById("apKey").innerHTML=`<span><i style="background:var(--c-al)"></i>${e.z} protones</span><span><i style="background:var(--muted)"></i>${neu} neutrones</span><span><i style="background:var(--c-${e.cat})"></i>${e.z} electrones</span>`;
+  document.getElementById("apHint").textContent=mode===3?"Arrastra para girar el átomo · rueda o pellizco para acercar":"Modelo de Bohr: cada anillo es una capa de electrones";
+  document.getElementById("apFoot").innerHTML=`<span>Electrones por capa</span>${e.cfg.shells.join(" · ")}`;
+  const box=document.getElementById("atomBox");
+  cancelAnimationFrame(atomAnim);if(atomV)atomV.stop();
+  box.querySelectorAll("canvas").forEach(c=>c.remove());
+  if(mode===3){if(!atomV)atomV=makeAtomViewer();atomV.show(e,box)}
+  else{const c=document.createElement("canvas");c.id="atomC";box.prepend(c);
+    const dpr=Math.min(devicePixelRatio,2);c.width=box.clientWidth*dpr;c.height=box.clientHeight*dpr;drawAtom(e)}
+}
+function makeAtomViewer(){
+  const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,200);
+  scene.add(new THREE.AmbientLight(0xffffff,.55));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(5,8,10);scene.add(dl);
+  const root=new THREE.Group();scene.add(root);
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let electrons=[],glow=null,raf=0,rx=.35,ry=0,dist=14,dist0=14,box=null,drag=false,idle=0,t=0;
+  const sphere=new THREE.SphereGeometry(1,20,14);
+  function clear(){while(root.children.length){const c=root.children.pop();c.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry&&o.geometry!==sphere)o.geometry.dispose()})}electrons=[];glow=null}
+  function build(e){
+    clear();
+    const P=e.z,N=Math.max(0,Math.round(e.massN)-e.z),tot=P+N,show=Math.min(tot,90),sc=show/tot;
+    const nP=Math.max(1,Math.round(P*sc)),pr=.32,R=pr*1.25*Math.cbrt(show);
+    const nuc=new THREE.Group();root.add(nuc);
+    const mP=new THREE.MeshStandardMaterial({color:new THREE.Color(cssVar("--c-al")),roughness:.4});
+    const mN=new THREE.MeshStandardMaterial({color:new THREE.Color(cssVar("--muted")),roughness:.5});
+    const ga=Math.PI*(3-Math.sqrt(5));
+    const order=[...Array(show).keys()].sort((a,b)=>((a*7919)%show)-((b*7919)%show));
+    for(let i=0;i<show;i++){
+      const y=1-2*(i+.5)/show,rr=Math.sqrt(1-y*y),th=i*ga,d=R*Math.cbrt((i+.5)/show);
+      const m=new THREE.Mesh(sphere,order[i]<nP?mP:mN);m.scale.setScalar(pr);
+      m.position.set(Math.cos(th)*rr*d,y*d,Math.sin(th)*rr*d);nuc.add(m);
+    }
+    if(e.radio){glow=new THREE.Mesh(sphere,new THREE.MeshBasicMaterial({color:new THREE.Color(cssVar("--radio")),transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false}));glow.scale.setScalar(R+.8);root.add(glow)}
+    const shells=e.cfg.shells,ringCol=new THREE.Color(cssVar("--muted")),eCol=new THREE.Color(cssVar("--c-"+e.cat));
+    const mE=new THREE.MeshStandardMaterial({color:eCol,emissive:eCol,emissiveIntensity:.55,roughness:.3});
+    const base=R+1.3,step=shells.length>5?1.05:1.3;
+    shells.forEach((k,i)=>{
+      const rad=base+i*step,g=new THREE.Group();
+      g.rotation.set(1.15+i*.55,i*1.05,i*.35);root.add(g);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(rad,.022,6,120),new THREE.MeshBasicMaterial({color:ringCol,transparent:true,opacity:.55}));g.add(ring);
+      const sp=(1.1/Math.sqrt(i+1))*(i%2?-1:1);
+      for(let j=0;j<k;j++){const m=new THREE.Mesh(sphere,mE);m.scale.setScalar(k>18?.11:.16);g.add(m);electrons.push({m,rad,a:j/k*Math.PI*2,sp})}
+    });
+    dist0=dist=(base+shells.length*step)*2.9+2;
+  }
+  function size(){if(!box)return;const w=box.clientWidth,h=box.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  const ro=new ResizeObserver(size);
+  const ptrs=new Map();let pd0=0,dd0=0;
+  const el=r.domElement;
+  el.addEventListener("pointerdown",ev=>{el.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});drag=true;
+    if(ptrs.size===2){const[a,b]=[...ptrs.values()];pd0=Math.hypot(a.x-b.x,a.y-b.y);dd0=dist}});
+  el.addEventListener("pointermove",ev=>{const p=ptrs.get(ev.pointerId);if(!p)return;const dx=ev.clientX-p.x,dy=ev.clientY-p.y;p.x=ev.clientX;p.y=ev.clientY;
+    if(ptrs.size===2){const[a,b]=[...ptrs.values()];dist=Math.min(dist0*2.5,Math.max(dist0*.35,dd0*pd0/Math.hypot(a.x-b.x,a.y-b.y)))}
+    else{ry+=dx*.012;rx=Math.max(-1.5,Math.min(1.5,rx+dy*.012))}idle=0});
+  const end=ev=>{ptrs.delete(ev.pointerId);if(!ptrs.size)drag=false};
+  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+  el.addEventListener("wheel",ev=>{ev.preventDefault();dist=Math.min(dist0*2.5,Math.max(dist0*.35,dist*(1+ev.deltaY*.001)))},{passive:false});
+  function loop(){
+    t+=.016;idle+=.016;
+    if(!drag&&idle>1.5&&!reduce)ry+=.004;
+    root.rotation.set(rx,ry,0);
+    electrons.forEach(o=>{if(!reduce)o.a+=o.sp*.02;o.m.position.set(Math.cos(o.a)*o.rad,Math.sin(o.a)*o.rad,0)});
+    if(glow)glow.material.opacity=.18+.18*(Math.sin(t*3)+1)/2;
+    cam.position.set(0,0,dist);cam.lookAt(0,0,0);r.render(scene,cam);raf=requestAnimationFrame(loop);
+  }
+  return{
+    show(e,b){cancelAnimationFrame(raf);if(box)ro.unobserve(box);box=b;b.prepend(el);ro.observe(b);build(e);rx=.35;ry=0;idle=0;size();loop()},
+    stop(){cancelAnimationFrame(raf)}
+  };
+}
+backdrop.onclick=closeSheet;
+document.addEventListener("keydown",ev=>{
+  if(sheet.hidden)return;
+  if(ev.key==="Escape")closeSheet();
+  if(ev.key==="ArrowRight")openSheet(current<118?current+1:1);
+  if(ev.key==="ArrowLeft")openSheet(current>1?current-1:118);
+});
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function drawAtom(e){
+  cancelAnimationFrame(atomAnim);
+  const c=document.getElementById("atomC"),x=c.getContext("2d"),W=c.width,H=c.height,S=Math.min(W,H)/340;
+  x.setTransform(1,0,0,1,(W-340*S)/2,(H-340*S)/2);x.scale(S,S);
+  const cx=170,shells=e.cfg.shells,n=shells.length,rMax=158,r0=26;
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fg=cssVar("--fg"),muted=cssVar("--line"),cat=cssVar("--c-"+e.cat),rad=cssVar("--radio");
+  const t0=performance.now();
+  function frame(t){
+    const s=reduce?0:(t-t0)/1000;x.clearRect(-W,-H,W*3,H*3);
+    for(let i=0;i<n;i++){
+      const r=r0+(rMax-r0)*(n===1?.6:(i+1)/n);
+      x.strokeStyle=muted;x.lineWidth=1.5;x.beginPath();x.arc(cx,cx,r,0,7);x.stroke();
+      const k=shells[i],sp=(0.5/(i+1))*(i%2?-1:1);
+      for(let j=0;j<k;j++){const a=j/k*Math.PI*2+s*sp;x.fillStyle=cat;x.beginPath();x.arc(cx+Math.cos(a)*r,cx+Math.sin(a)*r,k>20?3.2:4.5,0,7);x.fill()}
+    }
+    const pulse=e.radio?(Math.sin(s*3)+1)/2:0;
+    if(e.radio){x.fillStyle=rad;x.globalAlpha=.25+.35*pulse;x.beginPath();x.arc(cx,cx,r0-2+6*pulse,0,7);x.fill();x.globalAlpha=1}
+    x.fillStyle=e.radio?rad:cat;x.beginPath();x.arc(cx,cx,r0-8,0,7);x.fill();
+    x.fillStyle=e.radio?"#1c1800":"#fff";x.font="700 22px 'Bricolage Grotesque',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(e.sym,cx,cx+1);
+    if(!reduce)atomAnim=requestAnimationFrame(frame);
+  }
+  atomAnim=requestAnimationFrame(frame);
+}
+
+/* ---- cambio de vista ---- */
+const view2d=document.getElementById("view2d"),view3d=document.getElementById("view3d");
+document.getElementById("v2").onclick=()=>setView(2);document.getElementById("v3").onclick=()=>setView(3);
+function setView(v){
+  if(!sheet.hidden)closeSheet();
+  view2d.hidden=v!==2;view3d.hidden=v!==3;
+  document.getElementById("v2").setAttribute("aria-pressed",v===2);document.getElementById("v3").setAttribute("aria-pressed",v===3);
+  if(v===3){if(!three)three=init3D();else three.resize()}
+}
+
+/* ---- 3D ---- */
+let three=null;
+function init3D(){
+  const stage=document.getElementById("stage");
+  if(typeof THREE==="undefined"){stage.insertAdjacentHTML("beforeend",'<p class="err3d">No se pudo cargar el motor 3D. Revisa tu conexión y recarga la página.</p>');return null}
+  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  stage.prepend(renderer.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,1,.1,200);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445566,.75));
+  const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(-6,14,10);scene.add(dl);
+  const target=new THREE.Vector3(9.5,0,5.6);
+  let theta=0,phi=0.95,dist=26;const D0={theta:0,phi:0.95,dist:26};
+  const meshes=[];
+  function tex(e){
+    const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
+    const col=cssVar("--c-"+e.cat);x.fillStyle=col;x.fillRect(0,0,128,128);
+    x.fillStyle="rgba(255,255,255,.18)";x.fillRect(0,0,128,128);
+    x.fillStyle="#fff";x.textAlign="center";x.textBaseline="middle";
+    x.font="800 54px 'Bricolage Grotesque',sans-serif";x.fillText(e.sym,64,64);
+    x.font="600 20px 'JetBrains Mono',monospace";x.textAlign="left";x.fillText(e.z,8,18);
+    if(e.radio){x.textAlign="right";x.fillStyle="#ffd60a";x.font="24px sans-serif";x.fillText("☢",120,20)}
+    const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;
+  }
+  const geo=new THREE.BoxGeometry(.9,1,.9);
+  EL.forEach(e=>{
+    const side=new THREE.MeshStandardMaterial({color:new THREE.Color(cssVar("--c-"+e.cat)),roughness:.55,metalness:.1,transparent:true});
+    const top=new THREE.MeshStandardMaterial({map:tex(e),roughness:.5,transparent:true});
+    const m=new THREE.Mesh(geo,[side,side,top,side,side,side]);
+    const zrow=e.row>=9?e.row-.4:e.row;
+    m.position.set(e.col,0,zrow);m.userData={e,h:1,lift:0,op:1,side,top,tH:1,tL:0,tO:1};
+    scene.add(m);meshes.push(m);
+  });
+  // base
+  const base=new THREE.Mesh(new THREE.BoxGeometry(19.5,.12,11.5),new THREE.MeshStandardMaterial({color:new THREE.Color(cssVar("--surface-2")),roughness:.9}));
+  base.position.set(9.5,-.08,5.8);scene.add(base);
+  // haz de luz que "proyecta" el elemento seleccionado
+  const beamMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.85,.45,1,32,1,true),beamMat);beam.visible=false;scene.add(beam);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.7,.04,8,48),beamMat);ring.rotation.x=Math.PI/2;ring.visible=false;scene.add(ring);
+  let selZ=null,hovZ=null;
+  const tgt=target.clone(),home=target.clone();
+
+  function heights(){
+    const p=document.getElementById("hprop").value;
+    const val=e=>p==="mass"?e.massN:p==="en"?parseFloat(e.en):p==="dens"?parseFloat(e.dens):p==="fus"?parseFloat(e.fus):NaN;
+    const vals=EL.map(val).filter(v=>!isNaN(v));const lo=Math.min(...vals),hi=Math.max(...vals);
+    meshes.forEach(m=>{const v=val(m.userData.e);m.userData.tH=p==="none"?1:isNaN(v)?.15:.3+4.2*(v-lo)/(hi-lo||1)});
+  }
+  function applyFilter(){
+    const on=!!filter||!!query;
+    meshes.forEach(m=>{const hit=matches(m.userData.e);
+      m.userData.tO=!on||hit?1:.12;m.userData.tL=on&&hit&&filter==="radio"?1.4:on&&hit?.5:0;m.userData.hit=hit&&on});
+  }
+  document.getElementById("hprop").onchange=heights;
+  document.getElementById("reset3d").onclick=()=>{theta=D0.theta;phi=D0.phi;dist=D0.dist};
+  function theme(){renderer.setClearColor(new THREE.Color(cssVar("--stage")));base.material.color.set(cssVar("--surface-2"))}
+  theme();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",theme);
+  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+  // controles
+  const ptrs=new Map();let down=null,pinch0=0,dist0=0;
+  const el=renderer.domElement,ray=new THREE.Raycaster(),mv=new THREE.Vector2(),tip=document.getElementById("tip3d");
+  el.addEventListener("pointerdown",ev=>{el.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});down={x:ev.clientX,y:ev.clientY,moved:0};
+    if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);dist0=dist}});
+  el.addEventListener("pointermove",ev=>{
+    if(ptrs.has(ev.pointerId)){
+      const p=ptrs.get(ev.pointerId),dx=ev.clientX-p.x,dy=ev.clientY-p.y;p.x=ev.clientX;p.y=ev.clientY;
+      if(down)down.moved+=Math.abs(dx)+Math.abs(dy);
+      if(ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);dist=Math.min(60,Math.max(8,dist0*pinch0/d))}
+      else{theta-=dx*.008;phi=Math.min(1.45,Math.max(.15,phi-dy*.006))}
+      tip.hidden=true;return;
+    }
+    const hit=pick(ev);hovZ=hit?hit.z:null;el.style.cursor=hit?"pointer":"";
+    if(hit){const r=stage.getBoundingClientRect();tip.hidden=false;tip.style.left=(ev.clientX-r.left)+"px";tip.style.top=(ev.clientY-r.top)+"px";tip.textContent=`${hit.z} · ${hit.name}${hit.radio?" ☢":""}`}else tip.hidden=true;
+  });
+  const up=ev=>{ptrs.delete(ev.pointerId);if(down&&down.moved<6&&ptrs.size===0){const h=pick(ev);if(h)openSheet(h.z)}if(ptrs.size===0)down=null};
+  el.addEventListener("pointerup",up);el.addEventListener("pointercancel",ev=>{ptrs.delete(ev.pointerId);down=null});
+  el.addEventListener("pointerleave",()=>{tip.hidden=true;hovZ=null});
+  el.addEventListener("wheel",ev=>{ev.preventDefault();dist=Math.min(60,Math.max(8,dist*(1+ev.deltaY*.001)))},{passive:false});
+  function pick(ev){const r=el.getBoundingClientRect();mv.x=(ev.clientX-r.left)/r.width*2-1;mv.y=-(ev.clientY-r.top)/r.height*2+1;
+    ray.setFromCamera(mv,cam);const hs=ray.intersectObjects(meshes);const h=hs.find(h=>h.object.userData.op>.2);return h?h.object.userData.e:null}
+
+  function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+    D0.dist=w<600?40:26;if(!resize.done){dist=D0.dist;resize.done=1}}
+  new ResizeObserver(resize).observe(stage);resize();
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let t=0;
+  function loop(){
+    t+=.016;
+    let selM=null;
+    meshes.forEach(m=>{const u=m.userData,k=reduce?1:.12;
+      const sel=u.e.z===selZ,hov=u.e.z===hovZ&&!sel;if(sel)selM=m;
+      const tL=sel?3.6:hov?u.tL+.8:u.tL,tS=sel?2:hov?1.2:1,tO=selZ&&!sel?Math.min(u.tO,.3):u.tO;
+      u.s=(u.s||1)+(tS-(u.s||1))*k;
+      u.h+=(u.tH-u.h)*k;u.lift+=(tL-u.lift)*k;u.op+=(tO-u.op)*k;
+      m.scale.set(u.s,u.h*(sel?1.4:1),u.s);m.position.y=m.scale.y/2+u.lift;u.side.opacity=u.top.opacity=u.op;
+      u.side.depthWrite=u.top.depthWrite=u.op>.5;
+      if(sel&&!reduce)m.rotation.y+=.025;else m.rotation.y+=(0-m.rotation.y)*k;
+      const glow=u.hit&&filter==="radio"?.55+.35*Math.sin(t*3+u.e.z):0;
+      if(sel){const c=u.side.color,p=.25+.15*Math.sin(t*4);u.side.emissive.setRGB(c.r*p,c.g*p,c.b*p)}
+      else if(hov){const c=u.side.color;u.side.emissive.setRGB(c.r*.3,c.g*.3,c.b*.3)}
+      else u.side.emissive.setRGB(glow,glow*.8,0);
+    });
+    if(selM){
+      const bottom=selM.position.y-selM.scale.y/2;
+      beam.visible=ring.visible=true;beam.scale.set(selM.userData.s*.9,bottom,selM.userData.s*.9);
+      beam.position.set(selM.position.x,bottom/2,selM.position.z);
+      ring.position.set(selM.position.x,.06,selM.position.z);ring.scale.setScalar(1+.25*Math.sin(t*4));
+      beamMat.color.set(selM.userData.e.radio?cssVar("--radio"):cssVar("--c-"+selM.userData.e.cat));
+      beamMat.opacity=.22+.08*Math.sin(t*5);
+    }else{beam.visible=ring.visible=false}
+    const wide=stage.clientWidth>800&&!sheet.hidden;
+    const want=selM?new THREE.Vector3(selM.position.x+(wide?-1:0),1.8,selM.position.z):home;
+    tgt.lerp(want,reduce?1:.06);
+    cam.position.set(tgt.x+dist*Math.sin(phi)*Math.sin(theta),tgt.y+dist*Math.cos(phi),tgt.z+dist*Math.sin(phi)*Math.cos(theta));
+    cam.lookAt(tgt);renderer.render(scene,cam);requestAnimationFrame(loop);
+  }
+  heights();
+  const api={applyFilter,resize,select(z){selZ=z;hovZ=null}};three=api;applyFilter();loop();
+  return api;
+}
+apply();
+</script>
+
+</body></html>
